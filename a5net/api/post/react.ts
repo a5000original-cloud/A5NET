@@ -42,7 +42,8 @@ export const postReactRoute = app.post('/')
         else dislikes += 1
       }
 
-      await Posts.update(ctx, { id: post.id, likes, dislikes, views: Math.max(post.views, likes + dislikes) })
+      // Просмотры не трогаем: раньше лайк и дизлайк накручивали счётчик.
+      await Posts.update(ctx, { id: post.id, likes, dislikes })
       if (next) {
         await addEdge(ctx, {
           fromId: viewer.id,

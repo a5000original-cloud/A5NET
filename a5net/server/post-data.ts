@@ -57,7 +57,7 @@ export function toPostCard(
     likes: post.likes,
     dislikes: post.dislikes,
     commentsCount: post.commentsCount,
-    views: Math.max(post.views, post.likes + post.dislikes),
+    views: post.views,
     createdAt: created.toISOString(),
     author,
     viewerReaction: reaction,

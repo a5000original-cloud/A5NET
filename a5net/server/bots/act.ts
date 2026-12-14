@@ -74,11 +74,11 @@ async function setReaction(
   }
   if (value === "like") likes += 1;
   if (value === "dislike") dislikes += 1;
+  // Просмотры не трогаем: реакция бота не должна накручивать счётчик.
   await Posts.update(ctx, {
     id: post.id,
     likes,
     dislikes,
-    views: Math.max(post.views, likes + dislikes),
   });
   await addEdge(ctx, {
     fromId: profile.id,
