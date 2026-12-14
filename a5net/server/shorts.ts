@@ -74,7 +74,7 @@ export async function getShortsData(
       likes: post.likes,
       dislikes: post.dislikes,
       commentsCount: post.commentsCount,
-      views: Math.max(post.views, post.likes + post.dislikes),
+      views: post.views,
       createdAt: created.toISOString(),
       author: toAuthorCard(author as any),
       viewerReaction: reactionMap.get(post.id) ?? null,

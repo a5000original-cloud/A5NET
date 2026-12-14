@@ -74,7 +74,13 @@ export async function getViewerSocial(
       where: { requestedBy: profileId, status: "pending" },
       limit: 500,
     }),
-    Friendships.findAll(ctx, { where: { status: "pending" }, limit: 500 }),
+    Friendships.findAll(ctx, {
+      where: {
+        $or: [{ aId: profileId }, { bId: profileId }],
+        status: "pending",
+      },
+      limit: 500,
+    }),
   ]);
 
   const friendIds = new Set<string>();
@@ -88,7 +94,6 @@ export async function getViewerSocial(
   );
   const pendingIn = new Set(
     incoming
-      .filter((row) => row.aId === profileId || row.bId === profileId)
       .map((row) => (row.aId === profileId ? row.bId : row.aId))
       .filter((id) => !pendingOut.has(id)),
   );

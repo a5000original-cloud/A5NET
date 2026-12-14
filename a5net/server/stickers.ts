@@ -12,7 +12,10 @@ export async function listStickers(
   if (authorId) where.authorId = authorId
   if (status) where.status = status
   const rows = await Stickers.findAll(ctx, { where, limit: 100, order: [{ createdAt: 'desc' }] })
-  const authors = await Profiles.findAll(ctx, { limit: 500 })
+  const authorIds = [...new Set(rows.map(row => row.authorId))]
+  const authors = authorIds.length
+    ? await Profiles.findAll(ctx, { where: { id: authorIds }, limit: authorIds.length })
+    : []
   const nameById = new Map(authors.map(profile => [profile.id, profile.name]))
   const now = Date.now()
   return rows.map(row => {

@@ -16,6 +16,11 @@ export const postWatchRoute = app.post('/')
       if (!post) return { ok: false as const, error: 'Пост не найден.' }
       const seconds = Math.round(req.body.seconds)
       const completed = seconds >= (post.durationSec || 1) * 0.9
+      // Просмотр считаем один раз на человека: повторные досмотры не накручивают счётчик.
+      const previous = await Watches.findAll(ctx, {
+        where: { postId: post.id, profileId: viewer.id },
+        limit: 1,
+      })
       await Watches.create(ctx, {
         postId: post.id,
         profileId: viewer.id,
@@ -24,8 +29,8 @@ export const postWatchRoute = app.post('/')
       })
       await Posts.update(ctx, {
         id: post.id,
-        views: post.views + 1,
         watchSeconds: post.watchSeconds + seconds,
+        ...(previous.length ? {} : { views: post.views + 1 }),
       })
       await refreshHype(ctx, post.id)
       return { ok: true as const }

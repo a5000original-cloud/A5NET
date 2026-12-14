@@ -29,16 +29,26 @@ import { cosine, postVector } from "./vec";
 import { hashSeed } from "./rng";
 
 export async function getStats(ctx: app.Ctx): Promise<PlatformStats> {
-  const [humans, bots, postsCount, commentsCount, collabs, posts] =
+  const [humans, bots, postsCount, commentsCount, collabs] =
     await Promise.all([
       Profiles.countBy(ctx, { kind: "human" }),
       Profiles.countBy(ctx, { kind: "bot" }),
       Posts.countBy(ctx, { visibility: "visible" }),
       Comments.countBy(ctx, { visibility: "visible" }),
       Collabs.countBy(ctx, {}),
-      Posts.findAll(ctx, { where: { visibility: "visible" }, limit: 500 }),
     ]);
-  const watchSeconds = posts.reduce((sum, post) => sum + post.watchSeconds, 0);
+  // Часы просмотра считаем по всем постам: раньше выборка обрывалась на 500.
+  let watchSeconds = 0;
+  for (let offset = 0; offset < postsCount; offset += 500) {
+    const page = await Posts.findAll(ctx, {
+      where: { visibility: "visible" },
+      limit: 500,
+      offset,
+      order: [{ publishedAt: "desc" }, { id: "asc" }],
+    });
+    for (const post of page) watchSeconds += post.watchSeconds;
+    if (page.length < 500) break;
+  }
   return {
     humans,
     bots,
