@@ -218,7 +218,7 @@
       style="padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px)"
       aria-label="Площадки"
     >
-      <div class="grid grid-cols-5">
+      <div class="grid grid-cols-6">
         <a
           v-for="item in dockItems"
           :key="item.key"
@@ -258,6 +258,7 @@ import { friendsPageRoute } from "../friends";
 import { shortsPageRoute } from "../shorts";
 import { communitiesPageRoute } from "../communities";
 import { storePageRoute } from "../store";
+import { appsPageRoute } from "../apps";
 import { dailyRewardRoute } from "../api/rewards/daily";
 
 const props = defineProps<{
@@ -267,6 +268,7 @@ const props = defineProps<{
     | "feed"
     | "video"
     | "music"
+    | "apps"
     | "shorts"
     | "communities"
     | "inbox"
@@ -317,6 +319,13 @@ const dockItems = computed(() => [
     href: musicHubRoute.url(),
     activeClass: "text-violet",
     icon: '<svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 14V5l7-1v9" stroke-linecap="round"/><circle cx="6" cy="14" r="2"/><circle cx="13" cy="13" r="2"/></svg>',
+  },
+  {
+    key: "apps",
+    label: "Приложения",
+    href: appsPageRoute.url(),
+    activeClass: "text-lime",
+    icon: '<svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>',
   },
   {
     key: "store",
