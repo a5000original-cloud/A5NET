@@ -47,10 +47,13 @@ export const miniAppsUpsertRoute = app.post('/')
         sortOrder: req.body.sortOrder ?? 0,
       }
 
-      const existing = await MiniApps.findAll(ctx, { where: { slug }, limit: 1 })
-      if (existing[0]) {
-        await MiniApps.update(ctx, { id: existing[0].id, ...fields })
-        return { ok: true as const, id: existing[0].id, created: false }
+      // Ищем по префиксу и сверяем точно: findAll({ where: { slug } }) мог
+      // матчить похожие slug'и и плодить дубликаты в каталоге.
+      const candidates = await MiniApps.findAll(ctx, { where: { slug }, limit: 50 })
+      const existing = candidates.find(row => row.slug === slug)
+      if (existing) {
+        await MiniApps.update(ctx, { id: existing.id, ...fields })
+        return { ok: true as const, id: existing.id, created: false }
       }
       const created = await MiniApps.create(ctx, fields)
       return { ok: true as const, id: created.id, created: true }

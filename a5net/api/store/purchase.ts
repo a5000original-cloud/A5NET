@@ -16,15 +16,16 @@ export const storePurchaseRoute = app
       "buy_premium_stripe",
       "buy_coins",
     ] as const),
-    profileId: s.string().max(64),
+    // profileId не принимается из клиента: покупать можно только для себя,
+    // иначе любой мог начислить premium/монеты чужому аккаунту.
     plan: s.string().max(32).optional(),
   }))
   .handle(async (ctx, req) => {
     try {
       const membership = await requireMember(ctx);
-      const { action, profileId, plan } = req.body;
+      const { action, plan } = req.body;
 
-      const profile = await Profiles.findById(ctx, profileId);
+      const profile = await Profiles.findById(ctx, membership.profile.id);
       if (!profile) {
         return { ok: false as const, error: "Профиль не найден." };
       }
@@ -43,39 +44,25 @@ export const storePurchaseRoute = app
           isPremium: true,
           premiumUntil: profile.premiumUntil,
         });
-        return { ok: true as const, message: "Premium активирован!" };
+        return { ok: true as const, message: "Premium активирован!", coins: profile.a5coins };
       }
 
       if (action === "buy_premium_stripe") {
-        // Заглушка для Stripe/ЮKassa
-        profile.isPremium = true;
-        if (plan === "year") {
-          profile.premiumUntil = new Date(Date.now() + 365 * 24 * 3600 * 1000);
-        } else {
-          profile.premiumUntil = new Date(Date.now() + 30 * 24 * 3600 * 1000);
-        }
-        await Profiles.update(ctx, {
-          id: profile.id,
-          isPremium: true,
-          premiumUntil: profile.premiumUntil,
-        });
-        return { ok: true as const, message: "Premium активирован!" };
+        // Платёжный провайдер ещё не подключён. Не выдаём premium бесплатно —
+        // это прямые убытки платформы. После интеграции Stripe/ЮKassa здесь
+        // будет проверка платежа на сервере перед активацией.
+        return {
+          ok: false as const,
+          error: "Онлайн-оплата скоро появится. Пока можно активировать Premium за A5-монеты.",
+        };
       }
 
       if (action === "buy_coins") {
-        const amount = parseInt(plan ?? "1000", 10);
-        if (isNaN(amount) || amount <= 0) {
-          return {
-            ok: false as const,
-            error: "Некорректное количество монет.",
-          };
-        }
-        profile.a5coins = (profile.a5coins ?? 0) + amount;
-        await Profiles.update(ctx, {
-          id: profile.id,
-          a5coins: profile.a5coins,
-        });
-        return { ok: true as const, coins: profile.a5coins };
+        // Покупка монет тоже требует платёжного шлюза; без него не начисляем.
+        return {
+          ok: false as const,
+          error: "Пополнение монет будет доступно с платёжной системой. Монеты можно заработать в разделе «Награды».",
+        };
       }
 
       return { ok: false as const, error: "Неизвестное действие." };

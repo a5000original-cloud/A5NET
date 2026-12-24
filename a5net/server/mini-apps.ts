@@ -58,7 +58,15 @@ function toCard(row: typeof MiniApps.T): MiniAppCard {
 
 export async function listEnabledMiniApps(ctx: app.Ctx): Promise<MiniAppCard[]> {
   const rows = await MiniApps.findAll(ctx, { where: { enabled: true }, limit: 200 })
-  return rows.map(toCard).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+  const seen = new Set<string>()
+  const cards: MiniAppCard[] = []
+  // Защита от исторических дубликатов: в каталоге показываем один slug один раз.
+  for (const row of rows) {
+    if (seen.has(row.slug)) continue
+    seen.add(row.slug)
+    cards.push(toCard(row))
+  }
+  return cards.sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
 }
 
 export async function findMiniAppById(ctx: app.Ctx, id: string): Promise<MiniAppCard | null> {

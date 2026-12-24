@@ -4,6 +4,7 @@ import Profiles from "../../tables/profiles.table";
 import Posts from "../../tables/posts.table";
 import { memberErrorCode, requireMember } from "../../server/access";
 import { consumeRate, rateLimitMessage } from "../../server/rate-limit";
+import { TOPIC_MAP } from "../../server/taxonomy";
 
 function derivedCover(url: string | undefined): string | undefined {
   if (!url || !url.includes("/get/")) return undefined;
@@ -41,6 +42,14 @@ export const postCreateRoute = app
       if (guard) return { ok: false as const, error: guard };
       const membership = await requireMember(ctx);
       const author = membership.profile;
+
+      // Фильтруем темы по таксономии: произвольные строки ломали ленту и поиск.
+      const topics = Array.from(
+        new Set(req.body.topics.map((t) => t.trim().toLowerCase()).filter((t) => TOPIC_MAP[t])),
+      ).slice(0, 3);
+      if (topics.length === 0)
+        return { ok: false as const, error: "Выбери хотя бы одну тему из списка." };
+
       const rate = await consumeRate(
         ctx,
         "post:create",
@@ -77,7 +86,7 @@ export const postCreateRoute = app
         kind: req.body.kind,
         title: req.body.title.trim(),
         body: req.body.body.trim(),
-        topics: req.body.topics,
+        topics,
         mediaUrl,
         mediaHash: hash,
         coverUrl,

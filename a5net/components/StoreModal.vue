@@ -230,7 +230,6 @@ async function buyPremium(plan: "month" | "year") {
   try {
     const result = await storePurchaseRoute.run(ctx, {
       action: "buy_premium_stripe",
-      profileId: props.viewer.id,
       plan,
     });
     if (!result.ok) {
@@ -253,13 +252,12 @@ async function buyPremiumWithCoins() {
   try {
     const result = await storePurchaseRoute.run(ctx, {
       action: "buy_premium_coins",
-      profileId: props.viewer.id,
     });
     if (!result.ok) {
       error.value = result.error;
     } else {
       success.value = result.message || "Premium активирован!";
-      emit("update:coins", props.userCoins - 3000);
+      emit("update:coins", result.coins ?? props.userCoins - 3000);
       setTimeout(() => close(), 1500);
     }
   } catch {
